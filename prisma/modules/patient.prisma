@@ -1,0 +1,65 @@
+
+
+// ======================================================
+// PATIENT
+// ======================================================
+model Patient {
+  id            String        @id @default(cuid())
+  accountId     String        @unique
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  deletedAt     DateTime?
+
+  account          Account         @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  profile          PatientProfile?
+  dependents       Dependent[]
+  subscriptions    Subscription[]
+  orders           Order[]
+  appointments     Appointment[]   @relation("AppointmentPatient")
+  notifications    Notification[]
+  supportTickets   SupportTicket[]
+
+  @@index([accountId])
+}
+
+model PatientProfile {
+  id            String     @id @default(cuid())
+  patientId     String     @unique
+  fullNameEn    String
+  fullNameBn    String?
+  dateOfBirth   DateTime?
+  gender        Gender
+  bloodGroup    BloodGroup @default(UNKNOWN)
+  photoUrl      String?    // S3 key or URL
+  address       String?
+  cityEn        String?
+  cityBn        String?
+  areaEn        String?
+  areaBn        String?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  patient       Patient    @relation(fields: [patientId], references: [id], onDelete: Cascade)
+}
+
+model Dependent {
+  id            String            @id @default(cuid())
+  patientId     String
+  fullNameEn    String
+  fullNameBn    String?
+  dateOfBirth   DateTime?
+  gender        Gender
+  bloodGroup    BloodGroup        @default(UNKNOWN)
+  relationEn    DependentRelation
+  relationBn    String?           // Bengali label, admin-configurable
+  photoUrl      String?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+  deletedAt     DateTime?
+
+  patient       Patient           @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  orders        Order[]           // orders booked for this dependent
+  appointments  Appointment[]     @relation("AppointmentDependent")
+
+  @@index([patientId])
+}

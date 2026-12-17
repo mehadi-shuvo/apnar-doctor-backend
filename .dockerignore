@@ -1,0 +1,35 @@
+# Dependencies
+node_modules/
+
+# Build
+dist/
+build/
+
+# Git
+.git/
+.gitignore
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+
+# IDE
+.vscode/
+.idea/
+
+# Tests
+coverage/
+
+# Docs
+README.md
+
+# Docker
+docker-compose*.yml
+
+# Temporary
+.temp/
+.tmp/

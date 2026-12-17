@@ -1,0 +1,18 @@
+model Admin {
+  id           String    @id @default(cuid())
+  accountId    String    @unique
+  employeeId   String?   @unique // hospital's internal HR ID
+  fullNameEn   String
+  fullNameBn   String?
+  role         AdminRole @default(OPERATIONS_ADMIN)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+
+  account      Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  createdOrders Order[]       @relation("AdminCreatedOrders")
+  resolvedTickets SupportTicket[] @relation("AssignedAdmin")
+  refunds      Refund[]
+
+  @@index([accountId])
+}

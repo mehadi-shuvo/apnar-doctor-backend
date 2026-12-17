@@ -1,0 +1,43 @@
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SYSTEM CONFIG & AUDIT
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// Key–value store for runtime system configuration (payment expiry window etc.)
+model SystemConfig {
+  key         String   @id
+  value       String
+  description String?
+  updatedAt   DateTime @updatedAt
+}
+
+/// Public holidays — facility closed, no appointments bookable
+model PublicHoliday {
+  id          String   @id @default(cuid())
+  date        DateTime @db.Date @unique
+  nameEn      String
+  nameBn      String?
+  createdAt   DateTime @default(now())
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  accountId   String?
+  actorType   String   // "PATIENT" | "ADMIN" | "DOCTOR" | "DIAGNOSTIC_STAFF" | "SYSTEM"
+  actorId     String
+  action      String   // e.g. "ORDER_CREATED", "RESULT_REVIEWED", "ADMIN_RESET_PASSWORD"
+  entityType  String?  // table/model name affected
+  entityId    String?
+  oldValues   Json?
+  newValues   Json?
+  ipAddress   String?
+  userAgent   String?
+  createdAt   DateTime @default(now())
+
+  account     Account? @relation(fields: [accountId], references: [id], onDelete: SetNull)
+
+  @@index([accountId])
+  @@index([actorId, actorType])
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}

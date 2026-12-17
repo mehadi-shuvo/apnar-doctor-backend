@@ -1,0 +1,35 @@
+model Appointment {
+  id               String            @id @default(cuid())
+  orderId          String            @unique
+  doctorId         String
+  patientId        String            // redundant but useful for quick queries
+  dependentId      String?
+  scheduledDate    DateTime          @db.Date
+  slotStartTime    String            // "09:00"
+  slotEndTime      String            // "09:15"
+  durationMinutes  Int               @default(15)
+  status           AppointmentStatus @default(SCHEDULED)
+  consultationFee  Decimal           @db.Decimal(10, 2)
+  chiefComplaint   String?
+  clinicalNotes    String?           // doctor fills during consultation
+  followUpRequired Boolean           @default(false)
+  followUpNotes    String?
+  roomLocation     String?
+  checkInAt        DateTime?
+  startedAt        DateTime?
+  completedAt      DateTime?
+  cancelReason     String?
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  order            Order             @relation(fields: [orderId], references: [id])
+  doctor           Doctor            @relation(fields: [doctorId], references: [id])
+  patient          Patient           @relation("AppointmentPatient", fields: [patientId], references: [id], onDelete: Restrict)
+  dependent        Dependent?        @relation("AppointmentDependent", fields: [dependentId], references: [id], onDelete: Restrict)
+  prescriptions    Prescription[]
+
+  @@index([doctorId, scheduledDate])
+  @@index([patientId])
+  @@index([dependentId])
+  @@index([status])
+}

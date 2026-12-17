@@ -1,0 +1,122 @@
+// ======================================================
+// AUTH
+// ======================================================
+
+model Account {
+  id               String        @id @default(cuid())
+  email            String?       @unique
+  mobileNumber     String?       @unique
+  passwordHash     String?
+  passwordChangedAt DateTime?
+  mustChangePassword Boolean       @default(false)
+  role             AccountRole
+  status           AccountStatus @default(PENDING_VERIFICATION)
+  preferredLang    Language      @default(EN)
+  fcmTokens        String[]      @default([])
+  isMobileVerified Boolean       @default(false)
+  isEmailVerified  Boolean       @default(false)
+  lastLoginAt      DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  deletedAt        DateTime?
+
+  patient          Patient?
+  admin            Admin?
+  doctor           Doctor?
+  diagnosticStaff  DiagnosticStaff?
+  sessions         Session[]
+  socialLogins     SocialLogin[]
+  otps             Otp[]
+  otpVerificationGrants OtpVerificationGrant[]
+  auditLogs        AuditLog[]
+  permissions      AccountPermission[] @relation("AccountPermissionAccount")
+  grantedPermissions AccountPermission[] @relation("AccountPermissionGrantor")
+
+  @@index([email])
+  @@index([mobileNumber])
+  @@index([role, status])
+}
+
+model Session {
+  id               String    @id @default(cuid())
+  accountId        String
+  refreshTokenHash String
+  platform         Platform
+  deviceId         String?
+  userAgent        String?
+  ipAddress        String?
+  expiresAt        DateTime
+  revokedAt        DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  account          Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId])
+  @@index([refreshTokenHash])
+}
+
+/// Social login linkage (Google / Facebook)
+model SocialLogin {
+  id           String         @id @default(cuid())
+  accountId    String
+  provider     SocialProvider
+  providerUid  String
+  email        String?
+  createdAt    DateTime       @default(now())
+
+  account      Account        @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerUid])
+  @@index([accountId])
+}
+
+/// OTP for SMS / email verification, login, password reset
+model Otp {
+  id            String      @id @default(cuid())
+
+  accountId     String?
+  account       Account?    @relation(fields: [accountId], references: [id])
+
+  target        String
+  purpose       OtpPurpose
+
+  codeHash      String
+  hashAlgorithm String      @default("LEGACY_SHA256")
+
+  attempts      Int         @default(0)
+  maxAttempts   Int         @default(5)
+
+  expiresAt     DateTime
+  resendAfter   DateTime
+
+  usedAt        DateTime?
+  verificationGrant OtpVerificationGrant?
+
+  ipAddress     String?
+  userAgent     String?
+
+  createdAt     DateTime    @default(now())
+
+  @@index([accountId])
+  @@index([target, purpose])
+}
+
+/// Opaque proof emitted only after an OTP is atomically consumed.
+model OtpVerificationGrant {
+  id          String      @id @default(cuid())
+  otpId       String      @unique
+  otp         Otp         @relation(fields: [otpId], references: [id], onDelete: Cascade)
+  accountId   String?
+  account     Account?    @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  target      String
+  purpose     OtpPurpose
+  tokenHash   String      @unique
+  expiresAt   DateTime
+  consumedAt  DateTime?
+  createdAt   DateTime    @default(now())
+
+  @@index([accountId, purpose])
+  @@index([target, purpose])
+  @@index([expiresAt])
+}

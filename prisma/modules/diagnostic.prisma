@@ -1,0 +1,75 @@
+
+// ─────────────────────────────────────────────────────────────────────────────
+// DIAGNOSTIC PROVIDER
+// ─────────────────────────────────────────────────────────────────────────────
+
+model DiagnosticProvider {
+  id               String                   @id @default(cuid())
+  providerCode     String?                  @unique // internal code
+  nameEn           String
+  nameBn           String?
+  status           DiagnosticProviderStatus @default(ACTIVE)
+  rating           Decimal?                 @db.Decimal(3, 2) // e.g. 4.75
+  certifications   String[]
+  averageTurnaround String?                 // "24-48 hours"
+  createdAt        DateTime                 @default(now())
+  updatedAt        DateTime                 @updatedAt
+  deletedAt        DateTime?
+
+  locations        DiagnosticProviderLocation[]
+  staff            DiagnosticStaff[]
+  testPricing      TestPricing[]
+  testPackages     TestPackage[]
+  orderItems       OrderItem[]
+  homeCollections  HomeCollection[]
+
+  @@index([status])
+}
+
+model DiagnosticProviderLocation {
+  id          String   @id @default(cuid())
+  providerId  String
+  addressEn   String
+  addressBn   String?
+  cityEn      String
+  cityBn      String?
+  areaEn      String?
+  areaBn      String?
+  phone       String?
+  email       String?
+  lat         Decimal? @db.Decimal(10, 7)
+  lng         Decimal? @db.Decimal(10, 7)
+  isMain      Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  provider    DiagnosticProvider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@index([providerId])
+}
+
+/// Staff under a diagnostic provider — lab tech, collector, reviewer, provider admin
+model DiagnosticStaff {
+  id           String              @id @default(cuid())
+  accountId    String              @unique
+  providerId   String
+  employeeId   String?
+  fullNameEn   String
+  fullNameBn   String?
+  role         DiagnosticStaffRole @default(LAB_TECHNICIAN)
+  isReviewer   Boolean             @default(false) // admin can grant this
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+  deletedAt    DateTime?
+
+  account      Account             @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  provider     DiagnosticProvider  @relation(fields: [providerId], references: [id])
+  uploadedResults TestResult[]     @relation("UploadedBy")
+  reviewedResults TestResult[]     @relation("ReviewedBy")
+  sampleCollections SampleCollection[]
+  homeCollections HomeCollection[] @relation("CollectorStaff")
+  reviewerQueue ResultReview[]
+
+  @@index([accountId])
+  @@index([providerId])
+}

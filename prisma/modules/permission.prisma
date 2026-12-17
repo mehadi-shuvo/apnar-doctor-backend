@@ -1,0 +1,26 @@
+model Permission {
+  id                 String              @id @default(cuid())
+  key                String              @unique
+  description        String?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  accountPermissions AccountPermission[]
+}
+
+model AccountPermission {
+  id                 String   @id @default(cuid())
+  accountId          String
+  permissionId       String
+  grantedByAccountId String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  account          Account    @relation("AccountPermissionAccount", fields: [accountId], references: [id], onDelete: Cascade)
+  permission       Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+  grantedByAccount Account?   @relation("AccountPermissionGrantor", fields: [grantedByAccountId], references: [id], onDelete: SetNull)
+
+  @@unique([accountId, permissionId])
+  @@index([accountId])
+  @@index([permissionId])
+  @@index([grantedByAccountId])
+}

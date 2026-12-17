@@ -1,0 +1,188 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// TEST CATALOG
+// ─────────────────────────────────────────────────────────────────────────────
+
+model TestCategory {
+  id       String @id @default(cuid())
+  nameEn   String @unique
+  nameBn   String?
+  iconUrl  String?
+  sortOrder Int   @default(0)
+
+  tests    Test[]
+}
+
+model Test {
+  id                  String      @id @default(cuid())
+  testCode            String?     @unique
+  nameEn              String
+  nameBn              String?
+  categoryId          String
+  descriptionEn       String?
+  descriptionBn       String?
+  sampleTypeEn        String?     // "blood", "urine"
+  sampleTypeBn        String?
+  sampleVolume        String?     // "5ml"
+  preparationEn       String?     // fasting instructions
+  preparationBn       String?
+  methodologyEn       String?
+  methodologyBn       String?
+  turnaroundHours     Int?        // estimated result time in hours
+  status              TestStatus  @default(AVAILABLE)
+  isFastingRequired   Boolean     @default(false)
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+  deletedAt           DateTime?
+
+  category            TestCategory @relation(fields: [categoryId], references: [id])
+  pricing             TestPricing[]
+  packageItems        TestPackageItem[]
+  orderItems          OrderItem[]
+  frequentlyBookedWith FrequentlyBookedTogether[] @relation("TestA")
+  frequentlyPairedWith FrequentlyBookedTogether[] @relation("TestB")
+
+  @@index([categoryId])
+  @@index([status])
+}
+
+/// Price is per test × per provider. Supports promotional pricing with validity.
+model TestPricing {
+  id               String    @id @default(cuid())
+  testId           String
+  providerId       String
+  basePrice        Decimal   @db.Decimal(10, 2)
+  discountedPrice  Decimal?  @db.Decimal(10, 2) // promotional
+  validFrom        DateTime?
+  validUntil       DateTime?
+  notes            String?
+  isActive         Boolean   @default(true)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  test             Test               @relation(fields: [testId], references: [id])
+  provider         DiagnosticProvider @relation(fields: [providerId], references: [id])
+
+  @@unique([testId, providerId])
+  @@index([testId])
+  @@index([providerId])
+}
+
+/// Bundles of commonly ordered tests at a package price
+model TestPackage {
+  id              String   @id @default(cuid())
+  providerId      String
+  nameEn          String
+  nameBn          String?
+  descriptionEn   String?
+  descriptionBn   String?
+  packagePrice    Decimal  @db.Decimal(10, 2)
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  provider        DiagnosticProvider @relation(fields: [providerId], references: [id])
+  items           TestPackageItem[]
+
+  @@index([providerId])
+}
+
+model TestPackageItem {
+  id        String  @id @default(cuid())
+  packageId String
+  testId    String
+
+  package   TestPackage @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  test      Test        @relation(fields: [testId], references: [id])
+
+  @@unique([packageId, testId])
+}
+
+/// Tracks which tests are commonly booked together — for recommendations
+model FrequentlyBookedTogether {
+  id      String @id @default(cuid())
+  testAId String
+  testBId String
+  count   Int    @default(1)
+
+  testA   Test   @relation("TestA", fields: [testAId], references: [id])
+  testB   Test   @relation("TestB", fields: [testBId], references: [id])
+
+  @@unique([testAId, testBId])
+}
+
+
+model TestResult {
+  id                String             @id @default(cuid())
+  orderItemId       String             @unique
+  sampleCollectionId String?           @unique
+  uploadedById      String             // DiagnosticStaff
+  reviewStatus      ResultReviewStatus @default(UNREVIEWED)
+  reviewedById      String?            // DiagnosticStaff with reviewer role
+  reviewedAt        DateTime?
+  bypassReason      String?            // if emergency bypass used
+  testCompletedAt   DateTime?
+  equipmentUsed     String?
+  labNotes          String?
+  pdfUrl            String?            // generated/uploaded PDF S3 key
+  isReleasedToPatient Boolean          @default(false)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  orderItem         OrderItem          @relation(fields: [orderItemId], references: [id])
+  sampleCollection  SampleCollection?  @relation(fields: [sampleCollectionId], references: [id])
+  uploadedBy        DiagnosticStaff    @relation("UploadedBy", fields: [uploadedById], references: [id])
+  reviewedBy        DiagnosticStaff?   @relation("ReviewedBy", fields: [reviewedById], references: [id])
+  parameters        TestResultParameter[]
+  resultFiles       TestResultFile[]
+  reviewHistory     ResultReview[]
+
+  @@index([reviewStatus])
+}
+
+/// Digitized parameter-level data — e.g. "Hemoglobin: 13.5 g/dL [Normal: 12–16]"
+model TestResultParameter {
+  id             String   @id @default(cuid())
+  resultId       String
+  parameterNameEn String
+  parameterNameBn String?
+  value          String   // store as string for flexibility
+  unit           String?
+  refRangeLow    String?
+  refRangeHigh   String?
+  refRangeText   String?  // e.g. "Negative" for qualitative tests
+  isAbnormal     Boolean  @default(false)
+  abnormalFlag   String?  // "H" high, "L" low, "CRITICAL"
+
+  result         TestResult @relation(fields: [resultId], references: [id], onDelete: Cascade)
+
+  @@index([resultId])
+}
+
+model TestResultFile {
+  id         String   @id @default(cuid())
+  resultId   String
+  fileUrl    String   // S3 key
+  fileType   String   // "application/pdf", "image/jpeg"
+  fileName   String
+  fileSize   Int      // bytes
+  uploadedAt DateTime @default(now())
+
+  result     TestResult @relation(fields: [resultId], references: [id], onDelete: Cascade)
+
+  @@index([resultId])
+}
+
+/// Audit trail for every review action (approve / reject / request clarification)
+model ResultReview {
+  id          String             @id @default(cuid())
+  resultId    String
+  reviewerId  String
+  action      String             // "APPROVED" | "REJECTED" | "CLARIFICATION_REQUESTED"
+  comments    String?
+  reviewedAt  DateTime           @default(now())
+
+  result      TestResult         @relation(fields: [resultId], references: [id], onDelete: Cascade)
+  reviewer    DiagnosticStaff    @relation(fields: [reviewerId], references: [id])
+
+  @@index([resultId])
+}

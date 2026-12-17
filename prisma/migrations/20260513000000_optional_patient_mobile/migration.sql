@@ -1,0 +1,1 @@
+ALTER TABLE "Patient" ALTER COLUMN "mobileNumber" DROP NOT NULL;

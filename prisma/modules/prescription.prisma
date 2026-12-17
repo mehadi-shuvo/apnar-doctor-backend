@@ -1,0 +1,84 @@
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PRESCRIPTION (EHR)
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Prescription {
+  id                  String   @id @default(cuid())
+  appointmentId       String
+  doctorId            String
+  chiefComplaints     String?
+  diagnosisEn         String?
+  diagnosisBn         String?
+  examinationFindings String?
+  followUpInstructions String?
+  followUpDate        DateTime?
+  doctorInternalNotes String?  // NOT visible to patient
+  digitalSignature    String?  // doctor auth token/hash at time of signing
+  signedAt            DateTime?
+  pdfUrl              String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  appointment         Appointment  @relation(fields: [appointmentId], references: [id])
+  doctor              Doctor       @relation(fields: [doctorId], references: [id])
+  medications         PrescribedMedication[]
+  templates           PrescriptionTemplate[] @relation("UsedTemplate")
+
+  @@index([appointmentId])
+  @@index([doctorId])
+}
+
+model PrescribedMedication {
+  id             String @id @default(cuid())
+  prescriptionId String
+  medicationId   String
+  dosageForm     String  // tablet, syrup, injection
+  dosage         String  // "1 tablet", "5ml"
+  frequency      String  // "twice daily"
+  durationDays   Int?
+  timing         String? // "after meals"
+  instructions   String?
+  sortOrder      Int     @default(0)
+
+  prescription   Prescription @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
+  medication     Medication   @relation(fields: [medicationId], references: [id])
+
+  @@index([prescriptionId])
+}
+
+model Medication {
+  id          String   @id @default(cuid())
+  nameEn      String
+  nameBn      String?
+  genericName String?
+  brandName   String?
+  strength    String?  // "500mg"
+  category    String?  // "Antibiotic", "Antihypertensive"
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  prescriptions PrescribedMedication[]
+
+  @@index([nameEn])
+}
+
+/// Doctor can save reusable prescription templates
+model PrescriptionTemplate {
+  id             String   @id @default(cuid())
+  doctorId       String   // must match Doctor.id
+  templateNameEn String
+  templateNameBn String?
+  diagnosisEn    String?
+  diagnosisBn    String?
+  medications    Json     // snapshot of medications array
+  instructions   String?
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  usedInPrescriptions Prescription[] @relation("UsedTemplate")
+
+  @@index([doctorId])
+}

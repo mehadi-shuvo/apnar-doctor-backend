@@ -1,0 +1,25 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// SAMPLE COLLECTION & LAB WORKFLOW
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// One SampleCollection per OrderItem (per test in an order)
+model SampleCollection {
+  id             String       @id @default(cuid())
+  orderItemId    String       @unique
+  collectedById  String?      // DiagnosticStaff
+  status         SampleStatus @default(PENDING_COLLECTION)
+  checkedInAt    DateTime?
+  collectedAt    DateTime?
+  labReceivedAt  DateTime?
+  sampleLabel    String?      // barcode label on vial
+  notes          String?
+  rejectionReason String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  orderItem      OrderItem        @relation(fields: [orderItemId], references: [id])
+  collectedBy    DiagnosticStaff? @relation(fields: [collectedById], references: [id])
+  testResult     TestResult?
+
+  @@index([status])
+}

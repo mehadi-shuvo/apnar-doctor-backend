@@ -1,0 +1,19 @@
+// =============================================================================
+// PRISMA SCHEMA — Apnar Doctor Digital Healthcare Platform (Phase 1)
+// Author: Senior Architect
+// Target DB: PostgreSQL (ACID, JSONB support, full-text search, rich indexing)
+// Conventions:
+//   - All IDs: UUID (cuid() for Prisma default, or use @default(uuid()))
+//   - Bilingual fields: *En / *Bn suffix
+//   - Soft deletes: deletedAt nullable DateTime
+//   - Audit: createdAt / updatedAt on every model
+//   - Enums for every finite set of states
+// =============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}

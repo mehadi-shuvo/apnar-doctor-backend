@@ -1,0 +1,54 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// HOME COLLECTION
+// ─────────────────────────────────────────────────────────────────────────────
+
+model ServiceArea {
+  id          String   @id @default(cuid())
+  cityEn      String
+  cityBn      String?
+  areaEn      String
+  areaBn      String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  charges     HomeCollectionCharge[]
+
+  @@unique([cityEn, areaEn])
+  @@index([isActive])
+}
+
+/// Admin-configurable charge per service area
+model HomeCollectionCharge {
+  id           String      @id @default(cuid())
+  serviceAreaId String     @unique
+  chargeAmount  Decimal    @db.Decimal(10, 2)
+  isFree        Boolean    @default(false) // override to free
+  minimumOrder  Decimal?   @db.Decimal(10, 2) // min order for free collection
+  isActive      Boolean    @default(true)
+  updatedAt     DateTime   @updatedAt
+
+  serviceArea   ServiceArea @relation(fields: [serviceAreaId], references: [id])
+}
+
+model HomeCollection {
+  id               String               @id @default(cuid())
+  orderId          String               @unique
+  providerId       String
+  collectorStaffId String?
+  serviceAreaId    String?
+  addressEn        String
+  addressBn        String?
+  patientPhone     String
+  status           HomeCollectionStatus @default(REQUESTED)
+  chargeAmount     Decimal              @db.Decimal(10, 2) @default(0)
+  adminNote        String?              // note when calling patient to schedule
+  scheduledTime    DateTime?            // confirmed time after phone call
+  actualCollectionAt DateTime?
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+
+  order            Order                @relation(fields: [orderId], references: [id])
+  provider         DiagnosticProvider   @relation(fields: [providerId], references: [id])
+  collector        DiagnosticStaff?     @relation("CollectorStaff", fields: [collectorStaffId], references: [id])
+}

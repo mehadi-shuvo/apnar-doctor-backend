@@ -1,0 +1,67 @@
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SUPPORT & FAQ
+// ─────────────────────────────────────────────────────────────────────────────
+
+model SupportTicket {
+  id           String              @id @default(cuid())
+  patientId    String
+  assignedToId String?             // Admin.id
+  subjectEn    String
+  subjectBn    String?
+  message      String
+  attachmentUrls String[]
+  status       SupportTicketStatus @default(NEW)
+  resolvedAt   DateTime?
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+
+  patient      Patient  @relation(fields: [patientId], references: [id])
+  assignedTo   Admin?   @relation("AssignedAdmin", fields: [assignedToId], references: [id])
+  notes        SupportTicketNote[]
+
+  @@index([patientId])
+  @@index([status])
+}
+
+model SupportTicketNote {
+  id         String       @id @default(cuid())
+  ticketId   String
+  authorId   String       // Admin.id
+  note       String
+  isInternal Boolean      @default(true) // false = visible to patient
+  createdAt  DateTime     @default(now())
+
+  ticket     SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId])
+}
+
+model FaqCategory {
+  id        String   @id @default(cuid())
+  nameEn    String
+  nameBn    String?
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  articles  FaqArticle[]
+}
+
+model FaqArticle {
+  id          String   @id @default(cuid())
+  categoryId  String
+  questionEn  String
+  questionBn  String?
+  answerEn    String
+  answerBn    String?
+  isPublished Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  category    FaqCategory @relation(fields: [categoryId], references: [id])
+
+  @@index([categoryId])
+}

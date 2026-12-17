@@ -1,0 +1,67 @@
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ORDERS & APPOINTMENTS
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// Master order — can be a test order or doctor appointment
+model Order {
+  id               String        @id @default(cuid())
+  orderNumber      String        @unique @default(cuid()) // human-readable like "ORD-2024-001"
+  patientId        String
+  dependentId      String?       // if booking for a dependent
+  orderType        OrderType
+  status           OrderStatus   @default(PENDING)
+  paymentStatus    PaymentStatus @default(PENDING)
+  totalAmount      Decimal       @db.Decimal(10, 2)
+  discountAmount   Decimal       @db.Decimal(10, 2) @default(0)
+  netAmount        Decimal       @db.Decimal(10, 2) // totalAmount - discountAmount
+  subscriptionId   String?       // which subscription gave the discount
+  collectionMode   CollectionMode @default(FACILITY_VISIT)
+  qrPayload        String?       // encrypted QR blob
+  qrImageUrl       String?       // S3 key
+  paymentExpiry    DateTime?     // for online-payment retry window
+  notes            String?
+  isWalkIn         Boolean       @default(false)
+  createdByAdminId String?       // if walk-in created by staff
+  cancelReason     String?
+  cancelledAt      DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  patient          Patient       @relation(fields: [patientId], references: [id])
+  dependent        Dependent?    @relation(fields: [dependentId], references: [id], onDelete: Restrict)
+  createdByAdmin   Admin?        @relation("AdminCreatedOrders", fields: [createdByAdminId], references: [id])
+  items            OrderItem[]
+  appointment      Appointment?
+  transactions     Transaction[]
+  homeCollection   HomeCollection?
+  notifications    Notification[]
+  refunds          Refund[]
+  paymentRetries   PaymentRetry[]
+
+  @@index([patientId])
+  @@index([status])
+  @@index([orderNumber])
+  @@index([createdAt])
+}
+
+/// Line items: each test in a test order, or the appointment in an appointment order
+model OrderItem {
+  id               String   @id @default(cuid())
+  orderId          String
+  testId           String?           // for test orders
+  providerId       String?           // which diagnostic provider
+  unitPrice        Decimal  @db.Decimal(10, 2)
+  discountAmount   Decimal  @db.Decimal(10, 2) @default(0)
+  netPrice         Decimal  @db.Decimal(10, 2)
+  quantity         Int      @default(1)
+  createdAt        DateTime @default(now())
+
+  order            Order              @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  test             Test?              @relation(fields: [testId], references: [id])
+  provider         DiagnosticProvider? @relation(fields: [providerId], references: [id])
+  sampleCollection SampleCollection?
+  testResult       TestResult?
+
+  @@index([orderId])
+}

@@ -1,0 +1,76 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// PAYMENT & FINANCIAL
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Transaction {
+  id                  String         @id @default(cuid())
+  orderId             String?        // null for direct subscription payment
+  subscriptionId      String?        @unique
+  patientId           String
+  amount              Decimal        @db.Decimal(10, 2)
+  currency            String         @default("BDT")
+  paymentMethod       PaymentMethod
+  paymentGateway      PaymentGateway
+  gatewayTransactionId String?       // gateway's own ID
+  gatewayResponse     Json?          // full gateway response for reconciliation
+  status              PaymentStatus  @default(PENDING)
+  paidAt              DateTime?
+  reconciledAt        DateTime?
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+
+  order               Order?         @relation(fields: [orderId], references: [id])
+  subscription        Subscription?  @relation("SubscriptionPayment", fields: [subscriptionId], references: [id])
+  receipt             Receipt?
+
+  @@index([orderId])
+  @@index([patientId])
+  @@index([status])
+  @@index([gatewayTransactionId])
+}
+
+model PaymentRetry {
+  id          String    @id @default(cuid())
+  orderId     String
+  attemptNo   Int       @default(1)
+  status      PaymentStatus
+  gateway     PaymentGateway?
+  retryToken  String?   @unique
+  expiresAt   DateTime
+  attemptedAt DateTime  @default(now())
+
+  order       Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+}
+
+model Receipt {
+  id            String      @id @default(cuid())
+  transactionId String      @unique
+  receiptNumber String      @unique
+  pdfUrl        String?     // S3 key
+  issuedAt      DateTime    @default(now())
+
+  transaction   Transaction @relation(fields: [transactionId], references: [id])
+}
+
+model Refund {
+  id              String       @id @default(cuid())
+  orderId         String
+  requestedBy     String       // patientId
+  adminId         String?      // admin who approved/rejected
+  amount          Decimal      @db.Decimal(10, 2)
+  reason          String
+  status          RefundStatus @default(REQUESTED)
+  gatewayRefundId String?
+  rejectionReason String?
+  requestedAt     DateTime     @default(now())
+  processedAt     DateTime?
+  updatedAt       DateTime     @updatedAt
+
+  order           Order        @relation(fields: [orderId], references: [id])
+  admin           Admin?       @relation(fields: [adminId], references: [id])
+
+  @@index([orderId])
+  @@index([status])
+}

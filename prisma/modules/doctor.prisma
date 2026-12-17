@@ -1,0 +1,103 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// DOCTOR
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Doctor {
+  id                String       @id @default(cuid())
+  accountId         String       @unique
+  employeeId        String?      @unique
+  fullNameEn        String
+  fullNameBn        String?
+  availabilityStatus DoctorStatus @default(ACTIVE)
+  photoUrl          String?
+  bioEn             String?
+  bioBn             String?
+  registrationNo    String?      // medical council registration
+  yearsOfExperience Int?
+  consultationFee   Decimal?     @db.Decimal(10, 2)
+  languagesSpoken   String[]
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+  deletedAt         DateTime?
+
+  account           Account      @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  specializations   DoctorSpecialization[]
+  qualifications    DoctorQualification[]
+  schedules         DoctorSchedule[]
+  scheduleOverrides DoctorScheduleOverride[]
+  appointments      Appointment[]
+  prescriptions     Prescription[]
+
+  @@index([accountId])
+  @@index([availabilityStatus])
+}
+
+model DoctorSpecialization {
+  id              String   @id @default(cuid())
+  doctorId        String
+  specializationEn String
+  specializationBn String?
+  isPrimary       Boolean  @default(false)
+
+  doctor          Doctor   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@index([doctorId])
+}
+
+model DoctorQualification {
+  id           String   @id @default(cuid())
+  doctorId     String
+  degreeEn     String
+  degreeBn     String?
+  institution  String?
+  year         Int?
+
+  doctor       Doctor   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@index([doctorId])
+}
+
+/// Recurring weekly schedule — e.g. "Every Sunday 09:00–13:00, 15-min slots"
+model DoctorSchedule {
+  id              String    @id @default(cuid())
+  doctorId        String
+  dayOfWeek       DayOfWeek
+  startTime       String    // "09:00" — store as HH:mm string, timezone-safe
+  endTime         String    // "13:00"
+  slotDurationMin Int       @default(15)  // minutes per slot
+  maxPatientsPerSlot Int    @default(1)
+  bufferMinutes   Int       @default(0)   // break between slots
+  locationRoomEn  String?
+  locationRoomBn  String?
+  isActive        Boolean   @default(true)
+  isDeleted       Boolean   @default(false)
+  effectiveFrom   DateTime? // for future schedule changes
+  effectiveTo     DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  deletedAt       DateTime?
+
+  doctor          Doctor    @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@index([doctorId])
+  @@index([doctorId, dayOfWeek, isDeleted])
+}
+
+/// Date-specific overrides — holidays, half-days, special hours
+model DoctorScheduleOverride {
+  id              String    @id @default(cuid())
+  doctorId        String
+  overrideDate    DateTime  @db.Date
+  isUnavailable   Boolean   @default(false) // true = full-day off
+  isDeleted       Boolean   @default(false)
+  customStartTime String?   // if partial change
+  customEndTime   String?
+  reason          String?
+  createdAt       DateTime  @default(now())
+  deletedAt       DateTime?
+
+  doctor          Doctor    @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@index([doctorId, overrideDate])
+  @@index([doctorId, overrideDate, isDeleted])
+}

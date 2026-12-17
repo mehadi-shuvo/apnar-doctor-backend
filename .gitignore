@@ -1,0 +1,134 @@
+# =========================================================
+# Node Modules
+# =========================================================
+node_modules/
+
+# =========================================================
+# Build Outputs
+# =========================================================
+dist/
+build/
+coverage/
+.generated/
+generated/
+
+# Prisma Generated Files
+generated/prisma/
+
+# =========================================================
+# Logs
+# =========================================================
+logs/
+*.log
+
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# =========================================================
+# Runtime Files
+# =========================================================
+pids/
+*.pid
+*.seed
+*.pid.lock
+
+# =========================================================
+# Environment Variables
+# =========================================================
+.env
+.env.local
+.env.development
+.env.development.local
+.env.staging
+.env.staging.local
+.env.production
+.env.production.local
+.env.test
+.env.test.local
+
+# =========================================================
+# Temporary Files
+# =========================================================
+.temp/
+.tmp/
+tmp/
+
+# =========================================================
+# Test & Coverage
+# =========================================================
+.nyc_output/
+docs/phase-0-backend-audit.md
+
+# =========================================================
+# IDE & Editor Files
+# =========================================================
+
+## VSCode
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+!.vscode/launch.json
+!.vscode/tasks.json
+
+## JetBrains
+.idea/
+
+## Eclipse
+.project
+.classpath
+.settings/
+
+## Sublime
+*.sublime-workspace
+
+## Cloud9
+.c9/
+
+## Misc
+*.launch
+.codex
+.agents
+
+# =========================================================
+# OS Files
+# =========================================================
+.DS_Store
+Thumbs.db
+
+# =========================================================
+# Docker
+# =========================================================
+docker-data/
+
+
+# =========================================================
+# Diagnostic Reports
+# =========================================================
+report.*.json
+
+# =========================================================
+# Miscellaneous
+# =========================================================
+*.tsbuildinfo
+
+# Local secrets
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+*.p12
+*.jks
+*service-account*.json
+*serviceAccount*.json
+
+# Generated files
+node_modules/
+dist/
+.next/
+.expo/
+coverage/

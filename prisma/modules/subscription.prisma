@@ -1,0 +1,89 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// SUBSCRIPTION / MEMBERSHIP
+// ─────────────────────────────────────────────────────────────────────────────
+
+model SubscriptionTier {
+  id              String                   @id @default(cuid())
+  nameEn          String
+  nameBn          String?
+  descriptionEn   String?
+  descriptionBn   String?
+  price           Decimal                  @db.Decimal(10, 2)
+  billingPeriod   SubscriptionBillingPeriod
+  isActive        Boolean                  @default(true)
+  isPublic        Boolean                  @default(true)  // false = private/special offers
+  sortOrder       Int                      @default(0)
+  createdAt       DateTime                 @default(now())
+  updatedAt       DateTime                 @updatedAt
+
+  benefits        SubscriptionBenefit[]
+  subscriptions   Subscription[]
+}
+
+model SubscriptionBenefit {
+  id              String       @id @default(cuid())
+  tierId          String
+  benefitType     BenefitType
+  scope           BenefitScope @default(ALL_SERVICES)
+  scopeTargetId   String?      // categoryId or testId or null for ALL
+  discountPercent Decimal?     @db.Decimal(5, 2)  // for DISCOUNT_PERCENTAGE
+  discountFixed   Decimal?     @db.Decimal(10, 2) // for DISCOUNT_FIXED
+  freeQuantity    Int?         // for FREE_SERVICE (e.g. 2 free CBCs/month)
+  freeTestId      String?      // which test is free
+  descriptionEn   String?      // for CUSTOM benefit text
+  descriptionBn   String?
+
+  tier            SubscriptionTier @relation(fields: [tierId], references: [id], onDelete: Cascade)
+
+  @@index([tierId])
+}
+
+model Subscription {
+  id              String             @id @default(cuid())
+  patientId       String
+  tierId          String
+  status          SubscriptionStatus @default(PENDING_PAYMENT)
+  startDate       DateTime?
+  expiryDate      DateTime?
+  autoRenew       Boolean            @default(false)
+  cancelledAt     DateTime?
+  cancelReason    String?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  patient         Patient            @relation(fields: [patientId], references: [id])
+  tier            SubscriptionTier   @relation(fields: [tierId], references: [id])
+  payment         Transaction?       @relation("SubscriptionPayment")
+  benefitUsage    BenefitUsage[]
+  healthCard      DigitalHealthCard?
+
+  @@index([patientId, status])
+}
+
+/// Tracks how many free services a subscriber has consumed this billing period
+model BenefitUsage {
+  id             String   @id @default(cuid())
+  subscriptionId String
+  benefitId      String   // SubscriptionBenefit.id
+  testId         String?  // which test was consumed (for FREE_SERVICE)
+  usedCount      Int      @default(0)
+  periodStart    DateTime // billing period start
+  periodEnd      DateTime // billing period end
+  updatedAt      DateTime @updatedAt
+
+  subscription   Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  @@unique([subscriptionId, benefitId, periodStart])
+}
+
+model DigitalHealthCard {
+  id             String   @id @default(cuid())
+  subscriptionId String   @unique
+  memberId       String   @unique @default(cuid()) // human-readable member number
+  qrPayload      String   // encrypted QR data
+  qrImageUrl     String?  // pre-generated QR image S3 key
+  issuedAt       DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  subscription   Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+}

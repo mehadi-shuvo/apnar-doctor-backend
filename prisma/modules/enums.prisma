@@ -1,0 +1,266 @@
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ENUMS
+// ─────────────────────────────────────────────────────────────────────────────
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum BloodGroup {
+  A_POSITIVE
+  A_NEGATIVE
+  B_POSITIVE
+  B_NEGATIVE
+  AB_POSITIVE
+  AB_NEGATIVE
+  O_POSITIVE
+  O_NEGATIVE
+  UNKNOWN
+}
+
+enum DependentRelation {
+  SPOUSE
+  CHILD
+  PARENT
+  SIBLING
+  OTHER
+}
+
+enum Language {
+  EN
+  BN
+}
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+  PENDING_VERIFICATION
+  DELETED
+}
+
+enum AccountRole {
+  PATIENT
+  ADMIN
+  DOCTOR
+  DIAGNOSTIC_STAFF
+}
+
+enum Platform {
+  WEB
+  MOBILE
+}
+
+enum OtpPurpose {
+  REGISTRATION
+  LOGIN
+  PASSWORD_RESET
+  EMAIL_VERIFY
+  MOBILE_VERIFY
+}
+
+enum SocialProvider {
+  GOOGLE
+  FACEBOOK
+}
+
+enum AdminRole {
+  SUPER_ADMIN
+  OPERATIONS_ADMIN
+  FINANCIAL_ADMIN
+  SUPPORT_ADMIN
+}
+
+enum DoctorStatus {
+  ACTIVE
+  INACTIVE
+  ON_LEAVE
+}
+
+enum DayOfWeek {
+  MONDAY
+  TUESDAY
+  WEDNESDAY
+  THURSDAY
+  FRIDAY
+  SATURDAY
+  SUNDAY
+}
+
+enum DiagnosticProviderStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum DiagnosticStaffRole {
+  LAB_TECHNICIAN
+  SAMPLE_COLLECTOR
+  REVIEWER
+  PROVIDER_ADMIN
+}
+
+enum TestStatus {
+  AVAILABLE
+  TEMPORARILY_UNAVAILABLE
+  DISCONTINUED
+}
+
+enum CollectionMode {
+  FACILITY_VISIT
+  HOME_COLLECTION
+}
+
+enum OrderType {
+  TEST
+  APPOINTMENT
+}
+
+enum OrderStatus {
+  PENDING          // created, awaiting payment or confirmation
+  CONFIRMED        // payment done OR pay-at-desk accepted
+  IN_PROGRESS      // sample collected / appointment started
+  COMPLETED        // result available / consultation done
+  CANCELLED        // cancelled by patient or admin
+  EXPIRED          // payment window expired
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  REFUNDED
+  WAIVED           // pay-at-facility then waived
+}
+
+enum PaymentMethod {
+  BKASH
+  NAGAD
+  VISA
+  MASTERCARD
+  AMEX
+  NEXUS
+  CASH_AT_DESK
+  SSL_COMMERZ
+}
+
+enum PaymentGateway {
+  BKASH
+  NAGAD
+  SSL_COMMERZ
+  STRIPE          // future-proof
+  CASH
+}
+
+enum AppointmentStatus {
+  SCHEDULED
+  CONFIRMED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  RESCHEDULED
+  NO_SHOW
+}
+
+enum SubscriptionBillingPeriod {
+  MONTHLY
+  QUARTERLY
+  ANNUAL
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  EXPIRED
+  CANCELLED
+  PENDING_PAYMENT
+}
+
+enum BenefitType {
+  DISCOUNT_PERCENTAGE   // e.g. 20% off all lab tests
+  DISCOUNT_FIXED        // e.g. ৳100 off
+  FREE_SERVICE          // e.g. 2 free CBC tests/month
+  PRIORITY_ACCESS       // fast-track queuing
+  CUSTOM                // free-text description
+}
+
+enum BenefitScope {
+  ALL_SERVICES
+  CATEGORY             // specific test category
+  SPECIFIC_SERVICE     // specific test or appointment
+}
+
+enum ResultReviewStatus {
+  UNREVIEWED
+  REVIEWED
+  REJECTED
+  BYPASS_UNREVIEWED    // emergency bypass, still flagged
+}
+
+enum NotificationType {
+  APPOINTMENT_REMINDER_24H
+  APPOINTMENT_REMINDER_1H
+  APPOINTMENT_CONFIRMED
+  APPOINTMENT_CANCELLED
+  APPOINTMENT_RESCHEDULED
+  SAMPLE_COLLECTED
+  SAMPLE_PROCESSING
+  RESULT_AVAILABLE
+  PRESCRIPTION_AVAILABLE
+  PAYMENT_SUCCESS
+  PAYMENT_FAILED
+  PAYMENT_EXPIRY_WARNING
+  ORDER_CANCELLED_EXPIRED
+  MEMBERSHIP_EXPIRY_REMINDER
+  HOME_COLLECTION_SCHEDULED
+  HOME_COLLECTION_EN_ROUTE
+  SYSTEM_ANNOUNCEMENT
+  SUPPORT_RESPONSE
+}
+
+enum NotificationChannel {
+  PUSH
+  SMS
+  EMAIL
+  IN_APP
+}
+
+enum NotificationDeliveryStatus {
+  QUEUED
+  SENT
+  DELIVERED
+  FAILED
+  READ
+}
+
+enum SupportTicketStatus {
+  NEW
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+enum HomeCollectionStatus {
+  REQUESTED
+  SCHEDULED
+  EN_ROUTE
+  COLLECTED
+  CANCELLED
+}
+
+enum SampleStatus {
+  PENDING_COLLECTION
+  COLLECTED
+  IN_LAB
+  PROCESSING
+  RESULT_READY
+  COMPLETED
+  REJECTED           // bad sample, needs recollection
+}
+
+enum RefundStatus {
+  REQUESTED
+  APPROVED
+  REJECTED
+  PROCESSED
+}

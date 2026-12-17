@@ -1,0 +1,30 @@
+
+// ─────────────────────────────────────────────────────────────────────────────
+// NOTIFICATIONS
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Notification {
+  id          String                     @id @default(cuid())
+  patientId   String
+  orderId     String?
+  type        NotificationType
+  channel     NotificationChannel
+  titleEn     String?
+  titleBn     String?
+  bodyEn      String?
+  bodyBn      String?
+  dataPayload Json?                      // deep-link data, order reference etc.
+  status      NotificationDeliveryStatus @default(QUEUED)
+  sentAt      DateTime?
+  deliveredAt DateTime?
+  readAt      DateTime?
+  failureReason String?
+  retryCount  Int                        @default(0)
+  createdAt   DateTime                   @default(now())
+
+  patient     Patient @relation(fields: [patientId], references: [id])
+  order       Order?  @relation(fields: [orderId], references: [id])
+
+  @@index([patientId, status])
+  @@index([createdAt])
+}
